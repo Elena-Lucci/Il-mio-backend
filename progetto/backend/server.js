@@ -1,13 +1,35 @@
-import { writeFile } from 'fs';
+// The luckyDraw function returns a promise. Create a promise chain where the function is called for for each of the players: Joe, Caroline and Sabrina
 
-const content = 'Hello, this is a file written using fs.writeFile() with callback API!';
+// Log out the resolved value for each promise and handle any promise rejections in the chain.
 
-writeFile('output.txt', content, 'utf8', (err) => {
-  if (err) {
-    console.error('Error writing file:', err);
-    return;
-  }
-  console.log('File written successfully!');
-});
+function luckyDraw(player) {
+  return new Promise((resolve, reject) => {
+    const win = Boolean(Math.round(Math.random()));
 
-//Questo script usa il modulo core fs di Node.js per scrivere un file di testo (output.txt) utilizzando la funzione writeFile() con callback. Scrive il contenuto nel file output.txt. Se c’è un errore, lo stampa. Altrimenti conferma che il file è stato scritto con successo.
+    process.nextTick(() => {
+      if (win) {
+        resolve(`${player} won a prize in the draw!`);
+      } else {
+        reject(new Error(`${player} lost the draw.`));
+      }
+    });
+  });
+}
+
+
+// Promise chain for Joe, Caroline, and Sabrina
+luckyDraw("Joe")
+  .then((result) => {
+    console.log(result);
+    return luckyDraw("Caroline");
+  })
+  .then((result) => {
+    console.log(result);
+    return luckyDraw("Sabrina");
+  })
+  .then((result) => {
+    console.log(result);
+  })
+  .catch((err) => {
+    console.error(err.message);
+  });
