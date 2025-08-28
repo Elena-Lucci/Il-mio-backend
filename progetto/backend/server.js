@@ -1,39 +1,40 @@
-// Create getResults function that uses async and await. Inside of the function, call the luckyDraw function for each of the players: Tina, Jorge, Julien
-// Log out the resolved value for each promise and handle any promise rejections.
+// The newsEvent object continuously emits three different events: newsEvent, breakingNews and error.
+// Attach event listeners for each event and log out their data.
 
-function luckyDraw(player) {
-  return new Promise((resolve, reject) => {
-    const win = Boolean(Math.round(Math.random()));
+import { EventEmitter } from "node:events";
 
-//process.nextTick() serve per posticipare l'esecuzione di una funzione fino a quando l'attuale ciclo dell'event loop è terminato — ma prima che venga eseguito qualsiasi timer. E' stata inserita qui per forzare l'asincronia della promise.
+function createNewsFeed() {
+  const emitter = new EventEmitter();
 
-// Priorità (ordine di esecuzione):
-// 1) Codice sincrono
-// 2) process.nextTick()
-// 3) Promise.resolve().then() (microtask)
-// 4) setTimeout, setImmediate, I/O callbacks
+  setInterval(() => {
+    emitter.emit("newsEvent", "News: A thing happened in a place.");
+  }, 1000);
 
-    process.nextTick(() => {
-      if (win) {
-        resolve(`${player} won a prize in the draw!`);
-      } else {
-        reject(new Error(`${player} lost the draw.`));
-      }
-    });
-  });
+  setInterval(() => {
+    emitter.emit("breakingNews", "Breaking news! A BIG thing happened.");
+  }, 4000);
+
+  setTimeout(() => {
+    emitter.emit("error", new Error("News feed connection error"));
+  }, 5000);
+
+  return emitter;
 }
 
-async function getResults() {
-  const players = ['Tina', 'Jorge', 'Julien'];
+const newsFeed = createNewsFeed();
 
-  for (const player of players) {
-    try {
-      const result = await luckyDraw(player);
-      console.log(result);
-    } catch (error) {
-      console.log(error.message);
-    }
-  }
-}
+// Attach event listeners
+//on è un metodo di EventEmitter che serve per ascoltare un tipo specifico di evento. Quando quell’evento viene emesso, il codice all’interno della funzione viene eseguito.
+// Ascolta l'evento "newsEvent". Quando viene emesso (emitter.emit("newsEvent", "...")), stampa il messaggio associato.
 
-getResults();
+newsFeed.on("newsEvent", (data) => {
+  console.log(`newsEvent: ${data}`);
+});
+
+newsFeed.on("breakingNews", (data) => {
+  console.log(`breakingNews: ${data}`);
+});
+
+newsFeed.on("error", (err) => {
+  console.error(`ERROR: ${err.message}`);
+});
