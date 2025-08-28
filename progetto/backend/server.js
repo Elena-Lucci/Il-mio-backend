@@ -1,10 +1,17 @@
-// The luckyDraw function returns a promise. Create a promise chain where the function is called for for each of the players: Joe, Caroline and Sabrina
-
-// Log out the resolved value for each promise and handle any promise rejections in the chain.
+// Create getResults function that uses async and await. Inside of the function, call the luckyDraw function for each of the players: Tina, Jorge, Julien
+// Log out the resolved value for each promise and handle any promise rejections.
 
 function luckyDraw(player) {
   return new Promise((resolve, reject) => {
     const win = Boolean(Math.round(Math.random()));
+
+//process.nextTick() serve per posticipare l'esecuzione di una funzione fino a quando l'attuale ciclo dell'event loop è terminato — ma prima che venga eseguito qualsiasi timer. E' stata inserita qui per forzare l'asincronia della promise.
+
+// Priorità (ordine di esecuzione):
+// 1) Codice sincrono
+// 2) process.nextTick()
+// 3) Promise.resolve().then() (microtask)
+// 4) setTimeout, setImmediate, I/O callbacks
 
     process.nextTick(() => {
       if (win) {
@@ -16,20 +23,17 @@ function luckyDraw(player) {
   });
 }
 
+async function getResults() {
+  const players = ['Tina', 'Jorge', 'Julien'];
 
-// Promise chain for Joe, Caroline, and Sabrina
-luckyDraw("Joe")
-  .then((result) => {
-    console.log(result);
-    return luckyDraw("Caroline");
-  })
-  .then((result) => {
-    console.log(result);
-    return luckyDraw("Sabrina");
-  })
-  .then((result) => {
-    console.log(result);
-  })
-  .catch((err) => {
-    console.error(err.message);
-  });
+  for (const player of players) {
+    try {
+      const result = await luckyDraw(player);
+      console.log(result);
+    } catch (error) {
+      console.log(error.message);
+    }
+  }
+}
+
+getResults();
