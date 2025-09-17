@@ -1,51 +1,64 @@
 import express from "express";
-import passport from "./passport.js";
 import db from "./db.js";
-import firmaToken from "./jwt.js";
+import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
+
+dotenv.config();
+const SECRET = process.env.SECRET;
 
 const router = express.Router();
 
-// Registrazione
-router.post("/register", async (req, res) => {
-  const { username, email, password } = req.body;
+// POST /users/signup
+router.post("/users/signup", async (req, res) => {
+  const { username, password } = req.body;
 
   try {
     await db.none(
-      'INSERT INTO users (username, email, password) VALUES ($1, $2, $3)',
-      [username, email, password]
+      "INSERT INTO users (username, password) VALUES ($1, $2)",
+      [username, password]
     );
-    res.status(201).json({ message: "Utente registrato con successo" });
+    res.status(201).json({ msg: "Signup successful. Now you can log in." });
   } catch (err) {
-    res.status(500).json({ error: "Errore nella registrazione" });
+    console.error("Errore signup:", err);
+    res.status(500).json({ error: "Errore durante la registrazione" });
   }
 });
 
-// Login
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+// POST /users/login
+router.post("/users/login", async (req, res) => {
+  const { username, password } = req.body;
 
   try {
-    const user = await db.one(
-      'SELECT * FROM users WHERE email = $1 AND password = $2',
-      [email, password]
+    const user = await db.oneOrNone(
+      "SELECT * FROM users WHERE username = $1",
+      [username]
     );
 
-    const token = firmaToken(user);
-    await db.none("UPDATE users SET token = $1 WHERE email = $2", [token, email]);
+    if (!user || user.password !== password) {
+      return res.status(401).json({ error: "Credenziali non valide" });
+    }
 
-    res.json({ token });
+    // Firma il token con id e username
+    const payload = {
+      id: user.id,
+      username: user.username,
+    };
+
+    const token = jwt.sign(payload, SECRET, { expiresIn: "1h" });
+
+    // Salva il token nel DB
+    await db.none("UPDATE users SET token = $1 WHERE id = $2", [token, user.id]);
+
+    // Rispondi con token e dati
+    res.json({
+      token,
+      id: user.id,
+      username: user.username,
+    });
   } catch (err) {
-    res.status(401).json({ error: "Credenziali non valide" });
+    console.error("Errore login:", err);
+    res.status(500).json({ error: "Errore durante il login" });
   }
 });
-
-// Rotta protetta
-router.get(
-  "/protected",
-  passport.authenticate("jwt", { session: false }),
-  (req, res) => {
-    res.json({ message: `Ciao ${req.user.email}, hai accesso!` });
-  }
-);
 
 export default router;

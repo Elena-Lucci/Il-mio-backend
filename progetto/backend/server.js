@@ -1,15 +1,14 @@
 import express from 'express';
 import dotenv from "dotenv";
-import jwt from "jsonwebtoken";
 import routes from "./routes.js";
-import passport from "./passport.js";
 
 dotenv.config();
 
 
 const app = express();
 const port = 3000;
-app.use(express.json()); 
+app.use(express.json());
+app.use("/api", routes);
 
 app.get("/", (req, res)=> {
   res.send("Il server è startato correttamente")
