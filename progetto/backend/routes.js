@@ -1,64 +1,38 @@
 import express from "express";
 import db from "./db.js";
-import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
+import jwt from "jsonwebtoken";
+import authorize from "./authorize.js"; // middleware
+import passport from "./passport.js";
 
 dotenv.config();
 const SECRET = process.env.SECRET;
-
 const router = express.Router();
 
-// POST /users/signup
-router.post("/users/signup", async (req, res) => {
-  const { username, password } = req.body;
+// Middleware personalizzato per l'autorizzazione
+const authorize = (req, res, next) => {
+  passport.authenticate("jwt", { session: false }, (err, user) => {
+    if (err || !user) {
+      return res.status(401).json({ error: "Non autorizzato" });
+    }
+    req.user = user; // Assegna utente verificato alla richiesta
+    next();
+  })(req, res, next);
+};
 
+// Logout
+router.get("/users/logout", authorize, async (req, res) => {
   try {
-    await db.none(
-      "INSERT INTO users (username, password) VALUES ($1, $2)",
-      [username, password]
-    );
-    res.status(201).json({ msg: "Signup successful. Now you can log in." });
+    await db.none("UPDATE users SET token = NULL WHERE id = $1", [req.user.id]);
+    res.json({ message: "Logout effettuato con successo" });
   } catch (err) {
-    console.error("Errore signup:", err);
-    res.status(500).json({ error: "Errore durante la registrazione" });
+    res.status(500).json({ error: "Errore durante il logout" });
   }
 });
 
-// POST /users/login
-router.post("/users/login", async (req, res) => {
-  const { username, password } = req.body;
-
-  try {
-    const user = await db.oneOrNone(
-      "SELECT * FROM users WHERE username = $1",
-      [username]
-    );
-
-    if (!user || user.password !== password) {
-      return res.status(401).json({ error: "Credenziali non valide" });
-    }
-
-    // Firma il token con id e username
-    const payload = {
-      id: user.id,
-      username: user.username,
-    };
-
-    const token = jwt.sign(payload, SECRET, { expiresIn: "1h" });
-
-    // Salva il token nel DB
-    await db.none("UPDATE users SET token = $1 WHERE id = $2", [token, user.id]);
-
-    // Rispondi con token e dati
-    res.json({
-      token,
-      id: user.id,
-      username: user.username,
-    });
-  } catch (err) {
-    console.error("Errore login:", err);
-    res.status(500).json({ error: "Errore durante il login" });
-  }
+// Rotta protetta: caricamento immagine pianeta
+router.post("/upload-planet", authorize, (req, res) => {
+  res.json({ message: `Ciao ${req.user.username}, il tuo file è stato ricevuto.` });
 });
 
 export default router;
